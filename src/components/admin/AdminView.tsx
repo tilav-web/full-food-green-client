@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { apiClient } from "@/api/axios"
-import { socket } from "@/api/socket"
+import { socket, joinStaffRoom } from "@/api/socket"
 import {
   ShieldCheck,
   Plus,
@@ -102,7 +102,7 @@ export const AdminView: React.FC = () => {
 
   // Real-Time WebSocket Connection for Admin Dashboard
   useEffect(() => {
-    socket.emit("join_admin")
+    const leaveRoom = joinStaffRoom("join_admin")
 
     const handleRealtimeUpdate = () => {
       queryClient.invalidateQueries({ queryKey: ["adminDashboard"] })
@@ -113,6 +113,7 @@ export const AdminView: React.FC = () => {
     socket.on("order_updated", handleRealtimeUpdate)
 
     return () => {
+      leaveRoom()
       socket.off("new_order", handleRealtimeUpdate)
       socket.off("order_updated", handleRealtimeUpdate)
     }

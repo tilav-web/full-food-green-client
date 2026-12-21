@@ -13,3 +13,17 @@ export const socket: Socket = io(getSocketUrl(), {
   reconnectionDelayMax: 5000,
   transports: ["websocket", "polling"],
 })
+
+/**
+ * Joins a staff room (join_admin / join_cashier) with the current access token and
+ * re-joins after every reconnect (rooms are lost when the socket reconnects).
+ * Returns a cleanup function.
+ */
+export const joinStaffRoom = (event: "join_admin" | "join_cashier") => {
+  const join = () => socket.emit(event, { token: localStorage.getItem("fullfood_access_token") })
+  join()
+  socket.on("connect", join)
+  return () => {
+    socket.off("connect", join)
+  }
+}

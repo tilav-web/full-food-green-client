@@ -49,7 +49,7 @@ import {
 } from "@/lib/thermalPrintService"
 import type { Order, Product, Category, OrderStatus, User } from "@/types"
 
-import { socket } from "@/api/socket"
+import { socket, joinStaffRoom } from "@/api/socket"
 
 const NOTIFICATION_SOUND = "/mixkit-happy-bells-notification-937.wav"
 let sharedAudio: HTMLAudioElement | null = null
@@ -329,7 +329,7 @@ export const CashierView: React.FC = () => {
 
   // 2. Real-Time WebSocket Connection & Instant Audio Alert & Auto-Printing for Online Orders
   useEffect(() => {
-    socket.emit("join_cashier")
+    const leaveRoom = joinStaffRoom("join_cashier")
 
     const handleNewOrder = (order: Order) => {
       if (order?.id) {
@@ -372,6 +372,7 @@ export const CashierView: React.FC = () => {
     socket.on("user_balance_updated", handleUserBalanceUpdated)
 
     return () => {
+      leaveRoom()
       socket.off("new_order", handleNewOrder)
       socket.off("order_updated", handleOrderUpdated)
       socket.off("user_balance_updated", handleUserBalanceUpdated)
