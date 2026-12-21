@@ -36,6 +36,7 @@ import { LocationPickerModal } from "./LocationPickerModal"
 import { getImageUrl } from "@/lib/utils"
 import { compressImage } from "@/lib/imageCompression"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useOrderingStatus, ORDERING_STATUS_KEY } from "@/hooks/useOrderingStatus"
 
 interface CartPageProps {
   onGoToMenu: () => void
@@ -45,6 +46,8 @@ interface CartPageProps {
 export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const { data: orderingStatus } = useOrderingStatus()
+  const isOrderingClosed = orderingStatus ? !orderingStatus.isOpen : false
   const {
     cart,
     removeFromCart,
@@ -296,6 +299,12 @@ export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) 
   }
 
   const handleCreateOrder = async () => {
+    if (isOrderingClosed) {
+      toast.error(orderingStatus?.message || "Hozirda buyurtmalar qabul qilinmayapti")
+      triggerHaptic("error")
+      return
+    }
+
     if (!isUserVerified || !user?.phone) {
       toast.warning("Buyurtma berish uchun avval Telegram orqali telefon raqamingizni tasdiqlang!")
       handleStartTelegramAuth()
@@ -370,6 +379,8 @@ export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) 
     } catch (err: any) {
       console.error(err)
       toast.error("Buyurtma yaratishda xatolik yuz berdi: " + (err.response?.data?.message || err.message))
+      // Status may have changed since the page was opened (e.g. admin just closed ordering)
+      queryClient.invalidateQueries({ queryKey: ORDERING_STATUS_KEY })
     } finally {
       setIsSubmitting(false)
     }
@@ -1140,6 +1151,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) 
                 onClick={handleCreateOrder}
                 disabled={
                   isSubmitting ||
+                  isOrderingClosed ||
                   !isUserVerified ||
                   !hasValidDeliveryLocation
                 }
@@ -1147,6 +1159,8 @@ export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) 
               >
                 {isSubmitting
                   ? t.loading
+                  : isOrderingClosed
+                    ? "Buyurtma qabuli yopiq"
                   : !hasValidDeliveryLocation
                     ? (t.selectLocationMandatory || "Joylashuvni tanlang")
                     : selectedPaymentMethod === "BALANCE"

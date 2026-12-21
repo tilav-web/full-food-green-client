@@ -59,6 +59,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { ImageUploadField } from "@/components/common/ImageUploadField"
+import { OrderingQuickToggle, OrderingSettingsCard } from "./OrderingControl"
 import { BroadcastModal } from "./BroadcastModal"
 import { BalanceModal } from "./BalanceModal"
 import { useTelegram } from "@/hooks/useTelegram"
@@ -1159,9 +1160,12 @@ export const AdminView: React.FC = () => {
           </div>
         </div>
 
-        <Badge className="bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 text-[10px] font-bold">
-          ADMIN
-        </Badge>
+        <div className="flex items-center gap-2">
+          <OrderingQuickToggle />
+          <Badge className="bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 text-[10px] font-bold">
+            ADMIN
+          </Badge>
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -1839,6 +1843,8 @@ export const AdminView: React.FC = () => {
           {/* Sub-tab 4: Packaging & System Settings */}
           {catalogSubTab === "SETTINGS" && (
             <div className="space-y-4">
+              <OrderingSettingsCard />
+
               <div className="rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xs space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">

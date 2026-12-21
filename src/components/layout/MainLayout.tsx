@@ -8,6 +8,7 @@ import { apiClient } from "@/api/axios"
 import { socket } from "@/api/socket"
 import { useQueryClient } from "@tanstack/react-query"
 import { AuthRequiredModal } from "@/components/auth/AuthRequiredModal"
+import { OrderingClosedBanner } from "@/components/common/OrderingClosedBanner"
 
 export const MainLayout: React.FC = () => {
   const { isSyncing } = useTelegram()
@@ -143,6 +144,7 @@ export const MainLayout: React.FC = () => {
             : "max-w-4xl px-3 sm:px-6 lg:px-8 py-4 pb-28"
         }`}
       >
+        {!isExcludedPage && <OrderingClosedBanner className="mb-3" />}
         <Outlet />
       </main>
 
