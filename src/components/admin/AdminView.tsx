@@ -60,6 +60,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { ImageUploadField } from "@/components/common/ImageUploadField"
 import { OrderingQuickToggle, OrderingSettingsCard } from "./OrderingControl"
+import { SalesChart } from "./SalesChart"
 import { BroadcastModal } from "./BroadcastModal"
 import { BalanceModal } from "./BalanceModal"
 import { useTelegram } from "@/hooks/useTelegram"
@@ -2204,6 +2205,9 @@ export const AdminView: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* 2b. SALES OVER TIME (hour / day / week / month / year) */}
+          <SalesChart />
 
           {/* 3. ORDER FULFILLMENT STATUS MATRIX */}
           <div className="grid grid-cols-3 gap-2.5">
