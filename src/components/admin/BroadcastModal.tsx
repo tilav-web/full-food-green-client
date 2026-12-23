@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { Megaphone, X, CheckCircle2, Loader2, Send, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ImageUploadField } from "@/components/common/ImageUploadField"
@@ -35,6 +35,16 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
     blocked: number
     failed: number
   } | null>(null)
+
+  // Pick the audience every time the modal opens: selected users if any are selected, otherwise all.
+  // (useState's initial value alone ran once at mount, when nothing was selected yet, so a
+  // selection made later still defaulted to "ALL".)
+  useEffect(() => {
+    if (isOpen) {
+      setBroadcastTarget(selectedUserIds.length > 0 ? "SELECTED" : "ALL")
+      setResult(null)
+    }
+  }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen) return null
 

@@ -61,6 +61,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { ImageUploadField } from "@/components/common/ImageUploadField"
 import { OrderingQuickToggle, OrderingSettingsCard } from "./OrderingControl"
 import { SalesChart } from "./SalesChart"
+import { CustomerInsightsModal, formatDate, timeAgo } from "./CustomerInsightsModal"
 import { BroadcastModal } from "./BroadcastModal"
 import { BalanceModal } from "./BalanceModal"
 import { useTelegram } from "@/hooks/useTelegram"
@@ -289,9 +290,14 @@ export const AdminView: React.FC = () => {
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [showBroadcastModal, setShowBroadcastModal] = useState(false)
   const [selectedBalanceUser, setSelectedBalanceUser] = useState<User | null>(null)
+  const [userSort, setUserSort] = useState<"NEWEST" | "OLDEST" | "TOP_SPENT" | "TOP_ORDERS" | "RECENT_PURCHASE">("NEWEST")
+  const [userRegFrom, setUserRegFrom] = useState("")
+  const [userRegTo, setUserRegTo] = useState("")
+  const [insightsUserId, setInsightsUserId] = useState<string | null>(null)
+  const [offerUser, setOfferUser] = useState<{ id: string; fullName?: string } | null>(null)
 
   const { data: usersResponse, isLoading: isLoadingUsers, refetch: refetchUsers } = useQuery({
-    queryKey: ["adminUsersPaginated", userPage, userLimit, userSearchQuery, userRoleFilter, userBotFilter],
+    queryKey: ["adminUsersPaginated", userPage, userLimit, userSearchQuery, userRoleFilter, userBotFilter, userSort, userRegFrom, userRegTo],
     queryFn: async () => {
       const params: Record<string, any> = {
         page: userPage,
@@ -300,6 +306,9 @@ export const AdminView: React.FC = () => {
       if (userRoleFilter !== "ALL") params.role = userRoleFilter
       if (userBotFilter !== "ALL") params.botStatus = userBotFilter
       if (userSearchQuery.trim()) params.search = userSearchQuery.trim()
+      if (userSort !== "NEWEST") params.sort = userSort
+      if (userRegFrom) params.registeredFrom = userRegFrom
+      if (userRegTo) params.registeredTo = userRegTo
       return (await apiClient.get("/users", { params })).data
     },
   })
@@ -2840,6 +2849,81 @@ export const AdminView: React.FC = () => {
               </div>
             </div>
 
+            {/* Sort, Top customers & registration date filter */}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light")
+                  const on = userSort !== "TOP_SPENT"
+                  setUserSort(on ? "TOP_SPENT" : "NEWEST")
+                  if (on) setUserRoleFilter("USER")
+                  setUserPage(1)
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+                  userSort === "TOP_SPENT"
+                    ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
+                    : "bg-white dark:bg-neutral-900 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                }`}
+              >
+                🏆 Top mijozlar
+              </button>
+
+              <select
+                value={userSort}
+                onChange={(e) => {
+                  setUserSort(e.target.value as any)
+                  setUserPage(1)
+                }}
+                className="px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 font-bold outline-none text-xs focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="NEWEST">Saralash: yangi ro'yxatdan o'tganlar</option>
+                <option value="OLDEST">Saralash: eski mijozlar</option>
+                <option value="TOP_SPENT">Saralash: eng ko'p xarid (summa)</option>
+                <option value="TOP_ORDERS">Saralash: eng ko'p buyurtma</option>
+                <option value="RECENT_PURCHASE">Saralash: yaqinda xarid qilganlar</option>
+              </select>
+
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-[11px] font-bold text-neutral-500 whitespace-nowrap">Ro'yxatdan o'tgan:</span>
+                <input
+                  type="date"
+                  value={userRegFrom}
+                  max={userRegTo || undefined}
+                  onChange={(e) => {
+                    setUserRegFrom(e.target.value)
+                    setUserPage(1)
+                  }}
+                  className="px-2 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 font-bold outline-none text-[11px]"
+                />
+                <span className="text-neutral-400">—</span>
+                <input
+                  type="date"
+                  value={userRegTo}
+                  min={userRegFrom || undefined}
+                  onChange={(e) => {
+                    setUserRegTo(e.target.value)
+                    setUserPage(1)
+                  }}
+                  className="px-2 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 font-bold outline-none text-[11px]"
+                />
+                {(userRegFrom || userRegTo) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserRegFrom("")
+                      setUserRegTo("")
+                      setUserPage(1)
+                    }}
+                    className="p-1 rounded-lg text-neutral-400 hover:text-rose-600"
+                    title="Sana filtrini tozalash"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Selection Toolbar */}
             <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
@@ -2924,6 +3008,8 @@ export const AdminView: React.FC = () => {
               <div className="space-y-2">
                 {usersList.map((u: any, idx: number) => {
                   const isSelected = selectedUserIds.includes(u.id)
+                  const isRanking = userSort === "TOP_SPENT" || userSort === "TOP_ORDERS" || userSort === "RECENT_PURCHASE"
+                  const rank = (userPage - 1) * userLimit + idx + 1
                   return (
                     <div
                       key={u.id || idx}
@@ -2950,9 +3036,17 @@ export const AdminView: React.FC = () => {
                         )}
                       </button>
 
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light")
+                          setInsightsUserId(u.id)
+                        }}
+                        title="Xaridlar tarixini ko'rish"
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 -m-1 p-1 transition-colors"
+                      >
                         <div
-                          className={`h-10 w-10 rounded-xl flex items-center justify-center font-black text-xs flex-shrink-0 ${
+                          className={`relative h-10 w-10 rounded-xl flex items-center justify-center font-black text-xs flex-shrink-0 ${
                             u.role === "ADMIN"
                               ? "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300"
                               : u.role === "CASHIER"
@@ -2961,6 +3055,15 @@ export const AdminView: React.FC = () => {
                           }`}
                         >
                           {u.fullName ? u.fullName[0]?.toUpperCase() : "M"}
+                          {isRanking && (
+                            <span
+                              className={`absolute -top-1.5 -left-1.5 h-5 min-w-5 px-1 rounded-full text-[9px] font-black flex items-center justify-center border-2 border-white dark:border-neutral-900 ${
+                                rank === 1 ? "bg-amber-400 text-amber-950" : rank === 2 ? "bg-neutral-300 text-neutral-800" : rank === 3 ? "bg-orange-300 text-orange-950" : "bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-900"
+                              }`}
+                            >
+                              {rank}
+                            </span>
+                          )}
                         </div>
 
                         <div className="min-w-0 flex-1">
@@ -2995,9 +3098,26 @@ export const AdminView: React.FC = () => {
                             {u.phone && <span className="font-semibold text-neutral-600 dark:text-neutral-300">📞 {u.phone}</span>}
                             {u.telegramId && <span>ID: {u.telegramId}</span>}
                             {u.username && <span>@{u.username}</span>}
+                            <span title="Ro'yxatdan o'tgan sana">📅 {formatDate(u.createdAt, true)}</span>
                           </div>
+
+                          {u.role === "USER" && u.stats && (
+                            <div className="flex items-center gap-2 mt-0.5 text-[10px] flex-wrap">
+                              {u.stats.ordersCount > 0 ? (
+                                <>
+                                  <span className="font-black text-emerald-700 dark:text-emerald-400">
+                                    🛒 {Number(u.stats.totalSpent).toLocaleString()} so'm
+                                  </span>
+                                  <span className="text-neutral-500">{u.stats.ordersCount} ta buyurtma</span>
+                                  <span className="text-neutral-400">· oxirgi xarid {timeAgo(u.stats.lastOrderAt)}</span>
+                                </>
+                              ) : (
+                                <span className="text-neutral-400">Hali xarid qilmagan</span>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      </div>
+                      </button>
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {/* Balance button / badge */}
@@ -3130,6 +3250,28 @@ export const AdminView: React.FC = () => {
                 refetchBotStats()
               }}
             />
+
+            {/* Customer purchase history */}
+            <CustomerInsightsModal
+              userId={insightsUserId}
+              onClose={() => setInsightsUserId(null)}
+              onSendOffer={(cu) => {
+                setInsightsUserId(null)
+                setOfferUser(cu)
+              }}
+            />
+
+            {/* Personal offer to one customer (mounted fresh so it targets only this customer) */}
+            {offerUser && (
+              <BroadcastModal
+                key={offerUser.id}
+                isOpen
+                onClose={() => setOfferUser(null)}
+                activeBotCount={counts.activeBot ?? 0}
+                selectedUserIds={[offerUser.id]}
+                onSuccess={() => refetchBotStats()}
+              />
+            )}
 
             {/* Balance Management Modal */}
             <BalanceModal
