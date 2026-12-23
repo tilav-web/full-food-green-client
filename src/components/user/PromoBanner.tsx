@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { Sparkles, ArrowRight, ShieldCheck, Flame } from "lucide-react"
 import { apiClient } from "@/api/axios"
 import { getImageUrl } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -63,6 +62,12 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onSelectTab }) => {
       return
     }
 
+    // Main menu
+    if (banner.actionType === "MENU") {
+      navigate("/menu")
+      return
+    }
+
     // 3. Constructor
     if (banner.actionType === "CONSTRUCTOR") {
       navigate("/constructor")
@@ -109,7 +114,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onSelectTab }) => {
   }
 
   if (isLoading) {
-    return <Skeleton className="w-full h-[175px] sm:h-[195px] rounded-3xl" />
+    return <Skeleton className="w-full aspect-[2/1] rounded-3xl" />
   }
 
   if (banners.length === 0) return null
@@ -122,7 +127,6 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onSelectTab }) => {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Pure horizontal sliding track without any unmounting, opacity or blinking */}
       <div className="w-full overflow-hidden rounded-3xl">
         <div
           className="flex transition-transform duration-500 ease-out"
@@ -134,74 +138,29 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onSelectTab }) => {
           {banners.map((banner, idx) => {
             const bannerImage = banner.imageUrl || banner.items?.[0]?.imageUrl
             return (
-              <div
+              <button
                 key={banner.id || idx}
-                className="w-full flex-shrink-0"
+                type="button"
+                aria-label={banner.title}
+                className="w-full flex-shrink-0 block cursor-pointer"
                 onClick={() => handleBannerClick(banner)}
               >
-                <div
-                  className={`w-full min-h-[175px] sm:min-h-[195px] rounded-3xl bg-gradient-to-br ${
-                    banner.gradient || "from-emerald-700 via-teal-800 to-emerald-950"
-                  } p-5 sm:p-6 text-white shadow-xl relative overflow-hidden cursor-pointer border border-white/15 flex flex-col justify-between group`}
-                >
-                  {/* Subtle Background Glow Elements */}
-                  <div className="absolute -top-12 -right-12 w-48 h-48 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-teal-300/15 rounded-full blur-2xl pointer-events-none" />
-
-                  {/* Background image preview */}
-                  {Boolean(bannerImage) && (
-                    <div className="absolute right-0 top-0 bottom-0 w-[55%] sm:w-[50%] opacity-40 pointer-events-none transition-transform duration-700 group-hover:scale-105">
-                      <img
-                        src={getImageUrl(bannerImage)}
-                        alt=""
-                        onError={(e) => {
-                          ;(e.currentTarget as HTMLImageElement).style.display = "none"
-                        }}
-                        className="h-full w-full object-cover rounded-r-3xl"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-l from-transparent via-black/25 to-black/85" />
-                    </div>
-                  )}
-
-                  {/* Top Row: Badge & Promo Counter Indicator */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-black text-white border border-white/25 shadow-xs">
-                      <Sparkles className="h-3 w-3 text-amber-300" />
-                      <span>{banner.badge || "Aksiya"}</span>
-                    </div>
-
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-white/80 bg-black/30 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/10">
-                      <Flame className="h-3 w-3 text-amber-400" />
-                      <span>
-                        {idx + 1} / {banners.length}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Center Info: Title and Description */}
-                  <div className="relative z-10 space-y-1.5 max-w-[72%] sm:max-w-[70%] my-auto py-2">
-                    <h3 className="text-lg sm:text-2xl font-black leading-tight tracking-tight drop-shadow-sm line-clamp-2">
+                {bannerImage ? (
+                  <img
+                    src={getImageUrl(bannerImage)}
+                    alt={banner.title}
+                    draggable={false}
+                    className="w-full aspect-[2/1] object-cover rounded-3xl bg-neutral-100 dark:bg-neutral-800"
+                  />
+                ) : (
+                  // Rasmsiz eski bannerlar uchun oddiy zaxira ko'rinish
+                  <div className="w-full aspect-[2/1] rounded-3xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center px-6">
+                    <span className="text-base sm:text-xl font-black text-neutral-800 dark:text-neutral-100 text-center line-clamp-2">
                       {banner.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-white/85 line-clamp-2 leading-snug font-medium">
-                      {banner.description}
-                    </p>
-                  </div>
-
-                  {/* Bottom Row: Call To Action and Quality Guarantee */}
-                  <div className="relative z-10 pt-2 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-black bg-white text-emerald-950 px-3.5 py-1.5 rounded-xl shadow-md transition-all group-hover:bg-emerald-50">
-                      {banner.actionText || "Aksiyani ko'rish"}
-                      <ArrowRight className="h-3.5 w-3.5 text-emerald-700 transition-transform group-hover:translate-x-1" />
                     </span>
-
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-white/80">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>100% Parhezbop</span>
-                    </div>
                   </div>
-                </div>
-              </div>
+                )}
+              </button>
             )
           })}
         </div>

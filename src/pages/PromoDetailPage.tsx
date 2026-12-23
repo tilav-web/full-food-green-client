@@ -5,12 +5,10 @@ import { motion } from "framer-motion"
 import {
   ArrowLeft,
   Sparkles,
-  Flame,
   Plus,
   Minus,
   ShoppingBag,
   Tag,
-  CheckCircle2,
   Layers,
   Utensils,
   Share2,
@@ -189,54 +187,27 @@ export const PromoDetailPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Hero Promotion Spotlight Banner */}
-      <div
-        className={`rounded-3xl bg-gradient-to-br ${
-          banner.gradient || "from-emerald-700 via-teal-800 to-emerald-950"
-        } p-6 text-white shadow-xl relative overflow-hidden border border-white/15`}
-      >
-        {/* Ambient background blur lights */}
-        <div className="absolute -top-10 -right-10 w-44 h-44 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none" />
-
+      {/* Banner rasmi va nomi — rangli fonsiz */}
+      <div className="space-y-2.5">
         {Boolean(banner.imageUrl || banner.items?.[0]?.imageUrl) && (
-          <div className="absolute right-0 top-0 bottom-0 w-[55%] sm:w-[50%] opacity-40 pointer-events-none">
-            <img
-              src={getImageUrl(banner.imageUrl || banner.items?.[0]?.imageUrl)}
-              alt=""
-              onError={(e) => {
-                ;(e.currentTarget as HTMLImageElement).style.display = "none"
-              }}
-              className="h-full w-full object-cover rounded-r-3xl"
-            />
-            <div className="absolute inset-0 bg-gradient-to-l from-transparent via-black/30 to-black/85" />
-          </div>
+          <img
+            src={getImageUrl(banner.imageUrl || banner.items?.[0]?.imageUrl)}
+            alt={banner.title}
+            onError={(e) => {
+              ;(e.currentTarget as HTMLImageElement).style.display = "none"
+            }}
+            className="w-full aspect-[2/1] object-cover rounded-3xl bg-neutral-100 dark:bg-neutral-800"
+          />
         )}
-
-        <div className="relative z-10 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-black text-white border border-white/25 shadow-sm">
-            <Sparkles className="h-3.5 w-3.5 text-amber-300 animate-pulse" />
-            <span>{banner.badge || "Aksiya"}</span>
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-tight drop-shadow-sm">
+        <div className="space-y-1 px-1">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-tight text-neutral-900 dark:text-white">
             {banner.title}
           </h1>
-
-          <p className="text-xs sm:text-sm text-white/90 leading-relaxed font-medium">
-            {banner.description}
-          </p>
-
-          <div className="pt-2 flex items-center gap-3 text-[11px] font-bold text-white/80">
-            <div className="flex items-center gap-1 bg-black/25 backdrop-blur-md px-2.5 py-1 rounded-xl">
-              <Flame className="h-3.5 w-3.5 text-amber-400" />
-              <span>{t.limitedOffer || "Cheklangan taklif"}</span>
-            </div>
-            <div className="flex items-center gap-1 bg-black/25 backdrop-blur-md px-2.5 py-1 rounded-xl">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{t.dietGuaranteed || "100% Sog'lom diet"}</span>
-            </div>
-          </div>
+          {banner.description && (
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              {banner.description}
+            </p>
+          )}
         </div>
       </div>
 

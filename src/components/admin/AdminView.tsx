@@ -40,11 +40,10 @@ import {
   ArrowUp,
   ArrowDown,
   Pencil,
-  ExternalLink,
+  ArrowRight,
   Eye,
   EyeOff,
   Percent,
-  Tag,
   KeyRound,
   UserPlus,
   GripVertical,
@@ -804,8 +803,22 @@ export const AdminView: React.FC = () => {
 
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!bannerImageUrl) {
+      toast.warning("Banner rasmini yuklang")
+      return
+    }
     if (!bannerTitle.trim()) {
-      toast.warning("Banner sarlavhasini kiriting")
+      toast.warning("Banner nomini kiriting")
+      return
+    }
+    if (["CATEGORY", "DISH", "LINK"].includes(bannerActionType) && !bannerActionTarget.trim()) {
+      toast.warning(
+        bannerActionType === "CATEGORY"
+          ? "Qaysi kategoriya ochilishini tanlang"
+          : bannerActionType === "DISH"
+            ? "Qaysi taom ochilishini tanlang"
+            : "Havolani kiriting"
+      )
       return
     }
     const computedSlug = generateSlug(bannerTitle)
@@ -833,6 +846,28 @@ export const AdminView: React.FC = () => {
     } catch (err) {
       console.error(err)
       alert("Bannerni saqlashda xatolik yuz berdi")
+    }
+  }
+
+  // Banner bosilganda qayerga olib borishini oddiy so'z bilan tushuntiradi
+  const describeBannerTarget = (b: Pick<Banner, "actionType" | "actionTarget" | "items">) => {
+    switch (b.actionType) {
+      case "CATEGORY": {
+        const cat = categories.find((c) => c.slug === b.actionTarget || c.id === b.actionTarget)
+        return `Kategoriya: ${cat?.name || b.actionTarget || "tanlanmagan"}`
+      }
+      case "DISH": {
+        const prod = products.find((p) => p.slug === b.actionTarget || p.id === b.actionTarget)
+        return `Taom: ${prod?.name || b.actionTarget || "tanlanmagan"}`
+      }
+      case "LINK":
+        return `Havola: ${b.actionTarget || "kiritilmagan"}`
+      case "MENU":
+        return "Butun menyu"
+      case "CONSTRUCTOR":
+        return "Konstruktor"
+      default:
+        return `Aksiya sahifasi (${b.items?.length || 0} ta taom)`
     }
   }
 
@@ -1669,10 +1704,10 @@ export const AdminView: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-black text-neutral-900 dark:text-white">
-                    Bosh Sahifadagi Aksiya va Reklama Bannerlari ({banners.length})
+                    Bosh sahifa bannerlari ({banners.length})
                   </h3>
                   <p className="text-[10px] text-neutral-400">
-                    Mijozlar ilovasida aks etadigan story-bannerlar va maxsus takliflar
+                    Mijoz faqat rasmni ko'radi. Rasmni bossa, siz tanlagan joy ochiladi.
                   </p>
                 </div>
                 <Button
@@ -1712,37 +1747,20 @@ export const AdminView: React.FC = () => {
                       {/* CARD UPPER: PREVIEW & INFO */}
                       <div className="p-4 sm:p-5 bg-neutral-50/40 dark:bg-neutral-950/40 border-b border-neutral-100 dark:border-neutral-800/80">
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                          {/* Mini realistic story card preview */}
-                          <div
-                            className={`w-full sm:w-44 h-24 rounded-2xl bg-gradient-to-br ${
-                              b.gradient || "from-emerald-700 via-teal-800 to-emerald-950"
-                            } relative overflow-hidden flex-shrink-0 p-3 flex flex-col justify-between shadow-sm`}
-                          >
-                            {b.imageUrl && (
-                              <img
-                                src={getImageUrl(b.imageUrl)}
-                                alt={b.title}
-                                onError={(e) => {
-                                  ;(e.currentTarget as HTMLImageElement).src = "/logo.jpg"
-                                }}
-                                className="absolute inset-0 w-full h-full object-cover opacity-35"
-                              />
-                            )}
-                            <div className="relative z-10 flex items-center justify-between">
-                              <span className="bg-white/20 backdrop-blur-md text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-xs line-clamp-1">
-                                {b.badge}
-                              </span>
-                              <span className="text-[8px] font-bold text-white/70 tracking-wider uppercase">Story</span>
-                            </div>
-                            <div className="relative z-10 space-y-0.5">
-                              <h5 className="font-black text-xs text-white line-clamp-1 drop-shadow-sm">
-                                {b.title}
-                              </h5>
-                              <span className="inline-block bg-white text-emerald-950 font-black text-[8px] px-2 py-0.5 rounded-md shadow-xs">
-                                {b.actionText || "Ko'rish"}
+                          {/* Rasm ko'rinishi (mijoz aynan shuni ko'radi) */}
+                          {b.imageUrl ? (
+                            <img
+                              src={getImageUrl(b.imageUrl)}
+                              alt={b.title}
+                              className="w-full sm:w-48 aspect-[2/1] rounded-2xl object-cover flex-shrink-0 bg-neutral-100 dark:bg-neutral-800 shadow-sm"
+                            />
+                          ) : (
+                            <div className="w-full sm:w-48 aspect-[2/1] rounded-2xl flex-shrink-0 border-2 border-dashed border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center text-center px-3">
+                              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                                Rasm yo'q — tahrirlab rasm qo'shing
                               </span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Info Column */}
                           <div className="min-w-0 flex-1 space-y-2">
@@ -1762,33 +1780,12 @@ export const AdminView: React.FC = () => {
                                     {b.isActive ? "🟢 Faol" : "⚪ Nofaol"}
                                   </Badge>
                                 </div>
-                                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
-                                  {b.description || "Qisqa tavsif kiritilmagan"}
-                                </p>
                               </div>
                             </div>
 
-                            {/* Metadata Badges */}
-                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                              {b.actionType === "LINK" ? (
-                                <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200/60 dark:border-blue-900/40 px-2.5 py-1 rounded-xl font-bold">
-                                  <ExternalLink className="h-3.5 w-3.5 text-blue-500" />
-                                  Tashqi Reklama: <span className="font-mono text-[10px] underline">{b.actionTarget || "Havola yo'q"}</span>
-                                </span>
-                              ) : b.actionType === "PROMO_PAGE" || !b.actionType ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-900/40 px-2.5 py-1 rounded-xl font-bold">
-                                  <Tag className="h-3.5 w-3.5 text-emerald-600" />
-                                  Maxsus Aksiya Sahifasi
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 border border-purple-200/60 dark:border-purple-900/40 px-2.5 py-1 rounded-xl font-bold">
-                                  Yo'nalish: <b>{b.actionType}</b>
-                                </span>
-                              )}
-
-                              <span className="text-neutral-400 dark:text-neutral-500 font-medium">
-                                Tugma: <b className="text-neutral-700 dark:text-neutral-300">"{b.actionText || "Batafsil"}"</b>
-                              </span>
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 rounded-xl max-w-full">
+                              <ArrowRight className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
+                              <span className="truncate">Bosilganda: {describeBannerTarget(b)}</span>
                             </div>
                           </div>
                         </div>
@@ -1797,7 +1794,7 @@ export const AdminView: React.FC = () => {
                       {/* CARD LOWER: ACTION TOOLBAR */}
                       <div className="p-3 sm:px-5 bg-white dark:bg-neutral-900 flex flex-wrap items-center justify-between gap-2.5">
                         <div>
-                          {(b.actionType === "PROMO_PAGE" || !b.actionType || b.actionType === "MENU") ? (
+                          {(b.actionType === "PROMO_PAGE" || !b.actionType) ? (
                             <button
                               onClick={() => handleOpenPromoItemsManager(b)}
                               className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80 flex items-center gap-1.5 shadow-2xs hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all active:scale-98"
@@ -1806,9 +1803,7 @@ export const AdminView: React.FC = () => {
                               <span>Aksiya Taomlari ({b.items?.length || 0})</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-neutral-400 font-medium italic">
-                              To'g'ridan-to'g'ri tashqi link
-                            </span>
+                            <span />
                           )}
                         </div>
 
@@ -3889,10 +3884,10 @@ export const AdminView: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-black text-sm text-neutral-900 dark:text-white">
-                  {editingBannerId ? "Bannerni Tahrirlash" : "Yangi Aksiya Banneri Qo'shish"}
+                  {editingBannerId ? "Bannerni tahrirlash" : "Yangi banner"}
                 </h4>
                 <p className="text-[11px] text-neutral-400">
-                  Bosh sahifadagi interaktiv reklama yoki aksiya kartasi
+                  2 qadam: rasm yuklang va bosilganda qayerga o'tishini tanlang
                 </p>
               </div>
               <button
@@ -3903,180 +3898,123 @@ export const AdminView: React.FC = () => {
               </button>
             </div>
 
-            {/* Live Card Preview */}
-            <div className="space-y-1">
-              <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider">
-                Jonli Ko'rinish (Live Preview)
-              </span>
-              <div
-                className={`w-full rounded-3xl bg-gradient-to-br ${bannerGradient} p-4 text-white shadow-md relative overflow-hidden flex flex-col justify-between min-h-[120px]`}
-              >
-                {bannerImageUrl && (
-                  <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-30 mix-blend-luminosity pointer-events-none">
-                    <img
-                      src={bannerImageUrl}
-                      alt="Banner Preview"
-                      className="h-full w-full object-cover rounded-r-3xl"
-                    />
-                  </div>
-                )}
-                <div className="relative z-10 space-y-1 max-w-[70%]">
-                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
-                    <Sparkles className="h-2.5 w-2.5 text-amber-300" />
-                    <span>{bannerBadge || "Aksiya"}</span>
-                  </div>
-                  <h3 className="text-sm font-black leading-tight">
-                    {bannerTitle || "Banner Sarlavhasi"}
-                  </h3>
-                  <p className="text-[11px] text-white/80 line-clamp-1">
-                    {bannerDescription || "Qisqa tavsif matni..."}
-                  </p>
-                </div>
-                <div className="relative z-10 pt-3 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white text-emerald-950 px-2.5 py-1 rounded-xl shadow-xs">
-                    {bannerActionText || "Batafsil"} <ChevronRight className="h-3 w-3 text-emerald-700" />
-                  </span>
-                  <span className="text-[9px] text-white/70">100% Parhez</span>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveBanner} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                    Badge Matni: *
-                  </label>
-                  <input
-                    type="text"
-                    value={bannerBadge}
-                    placeholder="Masalan: Trendda -15%"
-                    onChange={(e) => setBannerBadge(e.target.value)}
-                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 mt-1 bg-neutral-50 dark:bg-neutral-800 outline-none"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                    Tugma Matni: *
-                  </label>
-                  <input
-                    type="text"
-                    value={bannerActionText}
-                    placeholder="Masalan: Aksiyani ko'rish, Saytga o'tish"
-                    onChange={(e) => setBannerActionText(e.target.value)}
-                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 mt-1 bg-neutral-50 dark:bg-neutral-800 outline-none"
-                    required
-                  />
-                </div>
+            <form onSubmit={handleSaveBanner} className="space-y-4">
+              {/* 1-qadam: rasm */}
+              <div className="space-y-1.5">
+                <div className="text-xs font-black text-neutral-900 dark:text-white">1. Banner rasmi *</div>
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
+                  Mijoz faqat shu rasmni ko'radi. Eni bo'yiga nisbatan 2 barobar bo'lsin (masalan 1200×600).
+                  Matn, narx yoki chegirmani rasmning o'ziga yozing.
+                </p>
+                <ImageUploadField value={bannerImageUrl} onChange={(url) => setBannerImageUrl(url)} label="Rasm (mijozda xuddi shunday kesilib ko'rinadi)" aspectRatio="banner" />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                  Sarlavha (Title): *
-                </label>
+                <label className="text-xs font-black text-neutral-900 dark:text-white">Banner nomi *</label>
                 <input
                   type="text"
                   value={bannerTitle}
-                  placeholder="Masalan: Yangi Parhez Taomlar"
+                  placeholder="Masalan: Vazn tashlash aksiyasi"
                   onChange={(e) => setBannerTitle(e.target.value)}
                   className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 mt-1 bg-neutral-50 dark:bg-neutral-800 outline-none"
                   required
                 />
+                <p className="text-[10px] text-neutral-400 mt-1">Ro'yxatda ajratib olish uchun. Bosh sahifada ko'rinmaydi.</p>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                  Qisqa Tavsif (Description):
-                </label>
-                <input
-                  type="text"
-                  value={bannerDescription}
-                  placeholder="Masalan: KBDU hisoblangan eng toza taomlar to'plami"
-                  onChange={(e) => setBannerDescription(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 mt-1 bg-neutral-50 dark:bg-neutral-800 outline-none"
-                />
-              </div>
-
-              {/* Gradient Selector */}
-              <div>
-                <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300 block mb-1">
-                  Fon Rangi (Gradient):
-                </label>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[
-                    { label: "Yashil", value: "from-emerald-700 via-teal-800 to-emerald-950" },
-                    { label: "Moviy", value: "from-teal-800 via-emerald-800 to-slate-900" },
-                    { label: "Qorong'u", value: "from-emerald-900 via-green-950 to-neutral-950" },
-                    { label: "Olovrang", value: "from-amber-700 via-orange-800 to-red-950" },
-                  ].map((g, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setBannerGradient(g.value)}
-                      className={`p-2 rounded-xl text-[10px] font-bold text-white bg-gradient-to-br ${g.value} border-2 ${
-                        bannerGradient === g.value ? "border-emerald-400 ring-2 ring-emerald-500/50" : "border-transparent"
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Rasm yuklash */}
-              <div>
-                <ImageUploadField
-                  label="Banner rasmi (O'ng tomon foni uchun)"
-                  value={bannerImageUrl}
-                  onChange={(url) => setBannerImageUrl(url)}
-                />
-              </div>
-
-              {/* Action Settings */}
+              {/* 2-qadam: yo'nalish */}
               <div className="space-y-2">
-                <div>
-                  <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                    Bosilganda Yo'nalish Turi:
-                  </label>
-                  <select
-                    value={bannerActionType}
-                    onChange={(e: any) => {
-                      const val = e.target.value
-                      setBannerActionType(val)
-                      if (val === "PROMO_PAGE") setBannerActionTarget("")
-                      if (val === "MENU") setBannerActionTarget("/menu")
-                      if (val === "CONSTRUCTOR") setBannerActionTarget("/constructor")
-                    }}
-                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 mt-1 bg-neutral-50 dark:bg-neutral-800 outline-none"
-                  >
-                    <option value="PROMO_PAGE">🌟 Maxsus Aksiya Sahifasi (/promo/:slug)</option>
-                    <option value="LINK">🔗 Tashqi Reklama / Sponsor Havolasi (URL / Telegram)</option>
-                    <option value="CONSTRUCTOR">🥗 Konstruktor Sahifasi (/constructor)</option>
-                    <option value="CATEGORY">📁 Kategoriya bo'yicha</option>
-                    <option value="DISH">🍽 Alohida Taom bo'yicha</option>
-                    <option value="MENU">📋 Asosiy Menyu (/menu)</option>
-                  </select>
+                <div className="text-xs font-black text-neutral-900 dark:text-white">2. Rasm bosilganda nima ochiladi?</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { value: "PROMO_PAGE", label: "Aksiya sahifasi", hint: "O'zingiz tanlagan taomlar" },
+                    { value: "CATEGORY", label: "Kategoriya", hint: "Masalan: Salatlar" },
+                    { value: "DISH", label: "Bitta taom", hint: "Taom sahifasi" },
+                    { value: "MENU", label: "Butun menyu", hint: "Hamma taomlar" },
+                    { value: "CONSTRUCTOR", label: "Konstruktor", hint: "Taomni o'zi yig'adi" },
+                    { value: "LINK", label: "Tashqi havola", hint: "Telegram kanal, sayt" },
+                  ].map((opt) => {
+                    const selected = bannerActionType === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          if (opt.value === bannerActionType) return
+                          setBannerActionType(opt.value as typeof bannerActionType)
+                          setBannerActionTarget(
+                            opt.value === "MENU" ? "/menu" : opt.value === "CONSTRUCTOR" ? "/constructor" : ""
+                          )
+                        }}
+                        className={`text-left p-2.5 rounded-xl border-2 transition-all ${
+                          selected
+                            ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40"
+                            : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300"
+                        }`}
+                      >
+                        <div className={`text-xs font-black ${selected ? "text-emerald-800 dark:text-emerald-300" : "text-neutral-800 dark:text-neutral-200"}`}>
+                          {opt.label}
+                        </div>
+                        <div className="text-[10px] text-neutral-500 dark:text-neutral-400">{opt.hint}</div>
+                      </button>
+                    )
+                  })}
                 </div>
+
+                {bannerActionType === "CATEGORY" && (
+                  <select
+                    value={bannerActionTarget}
+                    onChange={(e) => setBannerActionTarget(e.target.value)}
+                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 outline-none"
+                  >
+                    <option value="">— Kategoriyani tanlang —</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.slug || c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {bannerActionType === "DISH" && (
+                  <select
+                    value={bannerActionTarget}
+                    onChange={(e) => setBannerActionTarget(e.target.value)}
+                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 outline-none"
+                  >
+                    <option value="">— Taomni tanlang —</option>
+                    {[...products]
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((p) => (
+                        <option key={p.id} value={p.slug || p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                  </select>
+                )}
 
                 {bannerActionType === "LINK" && (
-                  <div className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-1">
-                    <label className="text-xs font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
-                      <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
-                      Tashqi Reklama Havolasi (URL / Telegram): *
-                    </label>
-                    <input
-                      type="url"
-                      value={bannerActionTarget}
-                      placeholder="https://t.me/kanal_nomi yoki https://reklama.uz"
-                      onChange={(e) => setBannerActionTarget(e.target.value)}
-                      className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-neutral-900 outline-none"
-                      required
-                    />
-                    <p className="text-[10px] text-blue-700 dark:text-blue-400">
-                      User bannerni bosganida to'g'ridan-to'g'ri ushbu tashqi havolaga yo'naltiriladi (ichki sahifa ochilmaydi).
+                  <input
+                    type="url"
+                    value={bannerActionTarget}
+                    placeholder="https://t.me/kanal_nomi"
+                    onChange={(e) => setBannerActionTarget(e.target.value)}
+                    className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 outline-none"
+                  />
+                )}
+
+                {bannerActionType === "PROMO_PAGE" && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
+                      Saqlagandan keyin ro'yxatdagi <b>"Aksiya taomlari"</b> tugmasi orqali shu sahifaga taomlar qo'shasiz.
                     </p>
+                    <input
+                      type="text"
+                      value={bannerDescription}
+                      placeholder="Sahifa ostidagi qisqa izoh (ixtiyoriy)"
+                      onChange={(e) => setBannerDescription(e.target.value)}
+                      className="w-full text-xs px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 outline-none"
+                    />
                   </div>
                 )}
               </div>

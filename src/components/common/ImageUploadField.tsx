@@ -7,7 +7,7 @@ interface ImageUploadFieldProps {
   value?: string
   onChange: (url: string) => void
   label?: string
-  aspectRatio?: "square" | "wide"
+  aspectRatio?: "square" | "wide" | "banner"
 }
 
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
@@ -71,7 +71,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       {value ? (
         <div
           className={`relative w-full rounded-2xl overflow-hidden border border-emerald-500/40 group shadow-xs ${
-            aspectRatio === "square" ? "h-36" : "h-40"
+            aspectRatio === "square" ? "h-36" : aspectRatio === "banner" ? "aspect-[2/1]" : "h-40"
           }`}
         >
           <img
@@ -100,7 +100,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
         <div
           onClick={() => fileInputRef.current?.click()}
           className={`w-full rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-emerald-500 dark:hover:border-emerald-500 bg-neutral-50 dark:bg-neutral-800/60 transition-all flex flex-col items-center justify-center cursor-pointer p-4 group ${
-            aspectRatio === "square" ? "h-32" : "h-36"
+            aspectRatio === "square" ? "h-32" : aspectRatio === "banner" ? "aspect-[2/1]" : "h-36"
           }`}
         >
           {isUploading ? (
