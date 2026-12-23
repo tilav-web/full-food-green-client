@@ -320,6 +320,13 @@ export const AdminView: React.FC = () => {
 
 
 
+  // How many customers ❤️ each dish
+  const { data: favoriteCounts = {} } = useQuery<Record<string, number>>({
+    queryKey: ["adminFavoriteCounts"],
+    queryFn: async () => (await apiClient.get("/favorites/counts")).data,
+    staleTime: 60_000,
+  })
+
   const { data: banners = [], refetch: refetchBanners } = useQuery<Banner[]>({
     queryKey: ["adminBanners"],
     queryFn: async () => (await apiClient.get("/banners")).data,
@@ -1377,6 +1384,11 @@ export const AdminView: React.FC = () => {
                       <h4 className="font-bold text-xs text-neutral-900 dark:text-white line-clamp-2 leading-snug">
                         {p.name}
                       </h4>
+                      {favoriteCounts[p.id] > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 dark:text-rose-400" title="Shu taomni sevimlilarga qo'shgan mijozlar">
+                          ❤️ {favoriteCounts[p.id]} mijoz
+                        </span>
+                      )}
                       <div className="flex items-center justify-between">
                         <div className="flex items-baseline gap-1">
                           <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">

@@ -1,6 +1,6 @@
 import React from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, Loader2, Megaphone, Phone, ShoppingBag, UtensilsCrossed, X } from "lucide-react"
+import { CalendarDays, Heart, Loader2, Megaphone, Phone, ShoppingBag, UtensilsCrossed, X } from "lucide-react"
 import { apiClient } from "@/api/axios"
 
 interface Insights {
@@ -24,6 +24,7 @@ interface Insights {
     channels: { delivery: number; pickup: number; dineIn: number }
   }
   topItems: { name: string; quantity: number; spent: number; orders: number; lastAt: string }[]
+  favorites?: { productId: string; name: string; price: number; likedAt: string }[]
   recentOrders: {
     id: string
     orderNumber: string
@@ -177,6 +178,28 @@ export const CustomerInsightsModal: React.FC<{
                           <div className="h-full rounded-full bg-emerald-500" style={{ width: `${(it.quantity / maxQty) * 100}%` }} />
                         </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* ❤️ dishes the customer liked in the app */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-black text-neutral-900 dark:text-white flex items-center gap-1.5">
+                  <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" /> Sevimli taomlari ({data.favorites?.length || 0})
+                </h4>
+                {!data.favorites?.length ? (
+                  <p className="text-[11px] text-neutral-400">Hali hech bir taomga ❤️ bosmagan</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.favorites.map((f) => (
+                      <span
+                        key={f.productId}
+                        title={`❤️ ${formatDate(f.likedAt, true)}`}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900/50"
+                      >
+                        {f.name} · {money(f.price)}
+                      </span>
                     ))}
                   </div>
                 )}

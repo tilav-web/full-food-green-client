@@ -1,4 +1,5 @@
 import React, { useEffect } from "react"
+import { FavoriteButton } from "@/components/user/FavoriteButton"
 import { useParams, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { apiClient } from "@/api/axios"
@@ -107,23 +108,26 @@ export const ProductDetailPage: React.FC = () => {
           {product.category?.name || "Sog'lom Taom"}
         </Badge>
 
-        <button
-          onClick={() => {
-            if (navigator.share) {
-              navigator.share({
-                title: product.name,
-                text: `${product.name} — Full Food taomi`,
-                url: window.location.href,
-              })
-            } else {
-              navigator.clipboard.writeText(window.location.href)
-              alert("Havola nusxalandi!")
-            }
-          }}
-          className="h-10 w-10 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 shadow-xs hover:bg-neutral-50 active:scale-95 transition-all"
-        >
-          <Share2 className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              if (navigator.share) {
+                navigator.share({
+                  title: product.name,
+                  text: `${product.name} — Full Food taomi`,
+                  url: window.location.href,
+                })
+              } else {
+                navigator.clipboard.writeText(window.location.href)
+                alert("Havola nusxalandi!")
+              }
+            }}
+            className="h-10 w-10 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 shadow-xs hover:bg-neutral-50 active:scale-95 transition-all"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+          {product && <FavoriteButton productId={product.id} size="md" className="!rounded-2xl" />}
+        </div>
       </div>
 
       {/* Main Product Card */}

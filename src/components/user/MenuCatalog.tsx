@@ -1,8 +1,10 @@
 import React, { useMemo } from "react"
+import { FavoriteButton } from "@/components/user/FavoriteButton"
+import { useFavorites } from "@/hooks/useFavorites"
 import { useSearchParams, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
-import { Plus, Minus, Sparkles, Layers, ArrowRight, Tag, Search, X, Flame } from "lucide-react"
+import { Plus, Minus, Sparkles, Layers, ArrowRight, Tag, Search, X, Flame, Heart } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useTranslation } from "@/i18n/useTranslation"
 import { useAppStore } from "@/store/useAppStore"
@@ -35,6 +37,7 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
   const activeDishSlug = searchParams.get("dish") || null
 
   const { addToCart, updateCartQuantity, cart } = useAppStore()
+  const { ids: favoriteIds } = useFavorites()
   const { triggerHaptic } = useTelegram()
 
   // Open Dish or Combo Sheet (Synced with Browser / Navigation history)
@@ -161,6 +164,19 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
 
   // Filter products by category and search
   const filteredProducts = useMemo(() => {
+    if (activeCategory === "favorites") {
+      const order = new Map(favoriteIds.map((id, i) => [id, i]))
+      return products
+        .filter((p) => order.has(p.id))
+        .filter(
+          (p) =>
+            !searchQuery ||
+            p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
+        )
+        .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    }
+
     if (activeCategory === "popular") {
       return top10PopularProducts.filter((p) => {
         const matchesSearch =
@@ -187,11 +203,11 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
         (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
       return matchesCategory && matchesSearch
     })
-  }, [sortedProducts, sortedCategories, activeCategory, searchQuery, top10PopularProducts])
+  }, [sortedProducts, sortedCategories, activeCategory, searchQuery, top10PopularProducts, products, favoriteIds])
 
   // Mixed Feed Generation
   const feedItems = useMemo(() => {
-    if (activeCategory === "popular") {
+    if (activeCategory === "popular" || activeCategory === "favorites") {
       return filteredProducts.map((p) => ({ type: "product" as const, data: p }))
     }
 
@@ -334,6 +350,23 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
           {t.allDishes}
         </button>
 
+        {(favoriteIds.length > 0 || activeCategory === "favorites") && (
+          <button
+            onClick={() => handleSelectCategory("favorites")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
+              activeCategory === "favorites"
+                ? "bg-rose-500 text-white shadow-md shadow-rose-500/25"
+                : "bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200/80 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-800"
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${activeCategory === "favorites" ? "fill-white" : "text-rose-500 fill-rose-500"}`} />
+            <span>Sevimlilar</span>
+            <span className={`text-[10px] px-1.5 rounded-full font-black ${activeCategory === "favorites" ? "bg-white/25" : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"}`}>
+              {favoriteIds.filter((id) => products.some((p) => p.id === id)).length}
+            </span>
+          </button>
+        )}
+
         <button
           onClick={() => handleSelectCategory("popular")}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
@@ -390,6 +423,14 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
           )
         })}
       </div>
+
+      {activeCategory === "favorites" && feedItems.length === 0 && (
+        <div className="rounded-3xl border border-dashed border-neutral-300 dark:border-neutral-800 p-8 text-center space-y-1">
+          <Heart className="h-8 w-8 text-rose-400 mx-auto" />
+          <p className="text-sm font-bold text-neutral-700 dark:text-neutral-200">Hali sevimli taom yo'q</p>
+          <p className="text-xs text-neutral-400">Taom rasmidagi ❤️ belgisini bosing — u shu yerda saqlanadi</p>
+        </div>
+      )}
 
       {/* MIXED FEED: 2-Column Grid with Full-Image Combos */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
@@ -522,6 +563,8 @@ export const MenuCatalog: React.FC<MenuCatalogProps> = ({
                       </span>
                     )}
                   </div>
+
+                  <FavoriteButton productId={product.id} className="absolute bottom-2 right-2" />
                 </div>
 
                 {/* Info Text */}

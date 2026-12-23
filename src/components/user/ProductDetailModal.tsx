@@ -1,4 +1,5 @@
 import React, { useEffect } from "react"
+import { FavoriteButton } from "@/components/user/FavoriteButton"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Plus, Minus, ShoppingBag, Package, Tag, Sparkles, Flame, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -128,6 +129,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           >
             <X className="h-5 w-5" />
           </button>
+
+          {!isCombo && <FavoriteButton productId={item.id} size="md" className="absolute top-3 right-14 z-20" />}
 
           {/* Large Appetizing Image */}
           <div className="relative h-60 sm:h-72 w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden flex-shrink-0">
