@@ -79,17 +79,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onGoToMenu, onGoToOrders }) 
   useEffect(() => {
     const tg = window.Telegram?.WebApp
     const tgUser = tg?.initDataUnsafe?.user
-    const tgId = tgUser?.id || user?.telegramId
-    if (tgId && !user?.phone) {
+    // Only inside Telegram: the server trusts nothing but the signed initData
+    if (tg?.initData && tgUser?.id && !user?.phone) {
       apiClient
         .post("/auth/telegram-sync", {
-          telegramId: String(tgId),
-          username: tgUser?.username || user?.username,
-          fullName:
-            `${tgUser?.first_name || ""} ${tgUser?.last_name || ""}`.trim() ||
-            user?.fullName ||
-            "Mijoz",
-          initData: tg?.initData,
+          initData: tg.initData,
         })
         .then((res) => {
           if (res.data?.user) {

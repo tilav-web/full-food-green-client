@@ -87,9 +87,6 @@ export function useTelegram() {
 
         apiClient
           .post("/auth/telegram-sync", {
-            telegramId: String(userObj.id),
-            username: userObj.username,
-            fullName: `${userObj.first_name || ""} ${userObj.last_name || ""}`.trim() || userObj.first_name || "Mijoz",
             initData: webapp.initData,
           })
           .then((res) => {
@@ -175,19 +172,21 @@ export function useTelegram() {
               const phoneNumber = rawContact?.phone_number || ""
 
               if (phoneNumber) {
-                // Attach phone to user on backend
-                const tgId = webapp.initDataUnsafe?.user?.id || user?.telegramId
 
                 apiClient
                   .post("/auth/telegram-sync", {
-                    telegramId: String(tgId),
-                    phone: phoneNumber.startsWith("+") ? phoneNumber : `+${phoneNumber}`,
-                    username: webapp.initDataUnsafe?.user?.username || user?.username,
-                    fullName:
-                      user?.fullName ||
-                      `${webapp.initDataUnsafe?.user?.first_name || ""} ${webapp.initDataUnsafe?.user?.last_name || ""}`.trim(),
+                    initData: webapp.initData,
+                    // Telegram-signed contact payload; the server takes the phone only from here
+                    contactData: typeof response?.response === "string" ? response.response : undefined,
                   })
                   .then((res) => {
+                    if (res.data?.phoneRejected || !res.data?.user?.phone) {
+                      if (typeof webapp.openTelegramLink === "function") {
+                        webapp.openTelegramLink("https://t.me/fullfoodbot?start=auth_verify")
+                      }
+                      resolve({ success: false, error: "Raqamni bot orqali tasdiqlang" })
+                      return
+                    }
                     if (res.data?.user) {
                       const verifiedUser = {
                         ...res.data.user,
